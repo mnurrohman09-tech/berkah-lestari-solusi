@@ -10,6 +10,7 @@ use App\Models\Service;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class CandidateController extends Controller
 {
@@ -25,6 +26,33 @@ class CandidateController extends Controller
             'articles'   => $articles->count(),
             'services'   => $services->count(),
         ];
+    }
+
+    private function uploadToS3($file, string $folder): string
+    {
+        $path = $file->store($folder, 's3');
+
+        return Storage::disk('s3')->url($path);
+    }
+
+    private function deleteFromS3(?string $fileOrUrl): void
+    {
+        if (!$fileOrUrl) {
+            return;
+        }
+
+        if (Str::startsWith($fileOrUrl, ['http://', 'https://'])) {
+            $baseUrl = rtrim((string) Storage::disk('s3')->url(''), '/');
+            if ($baseUrl !== '' && Str::startsWith($fileOrUrl, $baseUrl . '/')) {
+                $path = ltrim(Str::after($fileOrUrl, $baseUrl . '/'), '/');
+                if ($path !== '') {
+                    Storage::disk('s3')->delete($path);
+                }
+            }
+            return;
+        }
+
+        Storage::disk('s3')->delete(ltrim($fileOrUrl, '/'));
     }
 
     public function index(Request $request)
@@ -115,7 +143,7 @@ class CandidateController extends Controller
         ]);
 
         if ($request->hasFile('foto')) {
-            $validated['foto'] = $request->file('foto')->store('candidates', 'public');
+            $validated['foto'] = $this->uploadToS3($request->file('foto'), 'candidates');
         }
 
         RecruitedCandidate::create($validated);
@@ -136,10 +164,8 @@ class CandidateController extends Controller
         ]);
 
         if ($request->hasFile('foto')) {
-            if ($candidate->foto) {
-                Storage::disk('public')->delete($candidate->foto);
-            }
-            $validated['foto'] = $request->file('foto')->store('candidates', 'public');
+            $this->deleteFromS3($candidate->foto);
+            $validated['foto'] = $this->uploadToS3($request->file('foto'), 'candidates');
         }
 
         $candidate->update($validated);
@@ -149,10 +175,7 @@ class CandidateController extends Controller
 
     public function destroy(RecruitedCandidate $candidate)
     {
-        if ($candidate->foto) {
-            Storage::disk('public')->delete($candidate->foto);
-        }
-
+        $this->deleteFromS3($candidate->foto);
         $candidate->delete();
 
         return redirect()->route('admin.candidates.index')->with('success', 'Data kandidat berhasil dihapus.');
@@ -172,15 +195,15 @@ class CandidateController extends Controller
     public function storeArticle(Request $request)
     {
         $validated = $request->validate([
-            'judul'           => ['required', 'string', 'max:255'],
-            'ringkasan'       => ['nullable', 'string', 'max:500'],
-            'konten'          => ['required', 'string'],
-            'tanggal_terbit'  => ['required', 'date'],
-            'gambar'          => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'judul'          => ['required', 'string', 'max:255'],
+            'ringkasan'      => ['nullable', 'string', 'max:500'],
+            'konten'         => ['required', 'string'],
+            'tanggal_terbit' => ['required', 'date'],
+            'gambar'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         if ($request->hasFile('gambar')) {
-            $validated['gambar'] = $request->file('gambar')->store('articles', 'public');
+            $validated['gambar'] = $this->uploadToS3($request->file('gambar'), 'articles');
         }
 
         Article::create($validated);
@@ -191,18 +214,16 @@ class CandidateController extends Controller
     public function updateArticle(Request $request, Article $article)
     {
         $validated = $request->validate([
-            'judul'           => ['required', 'string', 'max:255'],
-            'ringkasan'       => ['nullable', 'string', 'max:500'],
-            'konten'          => ['required', 'string'],
-            'tanggal_terbit'  => ['required', 'date'],
-            'gambar'          => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'judul'          => ['required', 'string', 'max:255'],
+            'ringkasan'      => ['nullable', 'string', 'max:500'],
+            'konten'         => ['required', 'string'],
+            'tanggal_terbit' => ['required', 'date'],
+            'gambar'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         if ($request->hasFile('gambar')) {
-            if ($article->gambar) {
-                Storage::disk('public')->delete($article->gambar);
-            }
-            $validated['gambar'] = $request->file('gambar')->store('articles', 'public');
+            $this->deleteFromS3($article->gambar);
+            $validated['gambar'] = $this->uploadToS3($request->file('gambar'), 'articles');
         }
 
         $article->update($validated);
@@ -212,10 +233,7 @@ class CandidateController extends Controller
 
     public function destroyArticle(Article $article)
     {
-        if ($article->gambar) {
-            Storage::disk('public')->delete($article->gambar);
-        }
-
+        $this->deleteFromS3($article->gambar);
         $article->delete();
 
         return redirect()->route('admin.articles.index')->with('success', 'Artikel/berita berhasil dihapus.');
@@ -232,7 +250,7 @@ class CandidateController extends Controller
         ]);
 
         if ($request->hasFile('gambar')) {
-            $validated['gambar'] = $request->file('gambar')->store('services', 'public');
+            $validated['gambar'] = $this->uploadToS3($request->file('gambar'), 'services');
         }
 
         Service::create($validated);
@@ -250,10 +268,8 @@ class CandidateController extends Controller
         ]);
 
         if ($request->hasFile('gambar')) {
-            if ($service->gambar) {
-                Storage::disk('public')->delete($service->gambar);
-            }
-            $validated['gambar'] = $request->file('gambar')->store('services', 'public');
+            $this->deleteFromS3($service->gambar);
+            $validated['gambar'] = $this->uploadToS3($request->file('gambar'), 'services');
         }
 
         $service->update($validated);
@@ -263,10 +279,7 @@ class CandidateController extends Controller
 
     public function destroyService(Service $service)
     {
-        if ($service->gambar) {
-            Storage::disk('public')->delete($service->gambar);
-        }
-
+        $this->deleteFromS3($service->gambar);
         $service->delete();
 
         return redirect()->route('admin.services.index')->with('success', 'Produk/layanan berhasil dihapus.');

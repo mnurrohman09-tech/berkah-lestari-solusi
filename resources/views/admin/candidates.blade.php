@@ -123,11 +123,19 @@
                     </thead>
                     <tbody>
                         @forelse ($candidates as $index => $item)
+                            @php
+                                $fotoUrl = null;
+                                if (!empty($item->foto)) {
+                                    $fotoUrl = \Illuminate\Support\Str::startsWith($item->foto, ['http://', 'https://'])
+                                        ? $item->foto
+                                        : asset('storage/' . ltrim($item->foto, '/'));
+                                }
+                            @endphp
                             <tr>
                                 <td>{{ $candidates->firstItem() + $index }}</td>
                                 <td>
-                                    @if ($item->foto)
-                                        <img src="{{ asset('storage/' . $item->foto) }}" alt="{{ $item->nama_lengkap }}" class="thumb-img">
+                                    @if ($fotoUrl)
+                                        <img src="{{ $fotoUrl }}" alt="{{ $item->nama_lengkap }}" class="thumb-img">
                                     @else
                                         <span class="badge text-bg-secondary">No Foto</span>
                                     @endif
@@ -179,9 +187,23 @@
         <h5 class="fw-bold mb-3"><i class="bi bi-images me-2"></i>Galeri Foto Kandidat</h5>
         <div class="row g-3">
             @forelse ($galleryCandidates as $gallery)
+                @php
+                    $galleryUrl = null;
+                    if (!empty($gallery->foto)) {
+                        $galleryUrl = \Illuminate\Support\Str::startsWith($gallery->foto, ['http://', 'https://'])
+                            ? $gallery->foto
+                            : asset('storage/' . ltrim($gallery->foto, '/'));
+                    }
+                @endphp
                 <div class="col-6 col-md-4 col-lg-3">
                     <div class="card border-0 shadow-sm h-100 overflow-hidden">
-                        <img src="{{ asset('storage/' . $gallery->foto) }}" alt="{{ $gallery->nama_lengkap }}" class="gallery-img">
+                        @if ($galleryUrl)
+                            <img src="{{ $galleryUrl }}" alt="{{ $gallery->nama_lengkap }}" class="gallery-img">
+                        @else
+                            <div class="gallery-img d-flex align-items-center justify-content-center bg-secondary-subtle text-muted small">
+                                Tidak ada foto
+                            </div>
+                        @endif
                         <div class="card-body p-2">
                             <div class="fw-semibold small text-truncate">{{ $gallery->nama_lengkap }}</div>
                             <div class="text-muted small text-truncate">{{ $gallery->posisi }}</div>
