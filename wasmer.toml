@@ -1,0 +1,14 @@
+pkg name = "mnurrohman09-tech/berkah-lestari-solusi"
+version = "0.1.0"
+description = "Berkah Lestari Solusi Laravel Web App"
+
+[dependencies]
+"php/php" = "^8.3"
+
+[[command]]
+name = "start"
+module = "php/php:php"
+runner = "https://webc.org/runner/wagi"
+
+[command.annotations.wagi]
+entrypoint = "public/index.php"
