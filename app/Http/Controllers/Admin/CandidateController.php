@@ -9,7 +9,7 @@ use App\Models\RecruitedCandidate;
 use App\Models\Service;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class CandidateController extends Controller
@@ -28,25 +28,69 @@ class CandidateController extends Controller
         ];
     }
 
-    private function supabasePublicUrl(string $path): string
+    private function supabaseBaseUrl(): string
     {
-        $bucket = (string) config('filesystems.disks.s3.bucket', env('AWS_BUCKET', 'test'));
-        $endpoint = rtrim((string) env('AWS_ENDPOINT'), '/');
-        $baseUrl = preg_replace('#/storage/v1/s3$#', '', $endpoint);
+        $url = trim((string) (env('SUPABASE_URL') ?: env('AWS_ENDPOINT')));
+        $url = preg_replace('#/storage/v1/s3/?$#', '', rtrim($url, '/'));
+        $url = preg_replace('#/storage/v1/?$#', '', rtrim((string) $url, '/'));
 
-        return $baseUrl . '/storage/v1/object/public/' . $bucket . '/' . ltrim($path, '/');
+        if ($url === '') {
+            throw new \RuntimeException('SUPABASE_URL atau AWS_ENDPOINT belum diatur.');
+        }
+
+        return $url;
+    }
+
+    private function supabaseBucket(): string
+    {
+        return trim((string) (env('SUPABASE_BUCKET') ?: env('AWS_BUCKET') ?: 'test'));
+    }
+
+    private function supabaseKey(): string
+    {
+        $key = trim((string) (
+            env('SUPABASE_SERVICE_ROLE_KEY')
+            ?: env('SUPABASE_KEY')
+            ?: env('SUPABASE_ANON_KEY')
+        ));
+
+        if ($key === '') {
+            throw new \RuntimeException('SUPABASE_KEY belum diatur di Environment Variables.');
+        }
+
+        return $key;
     }
 
     private function uploadToS3($file, string $folder): string
     {
-        $filename = $file->hashName();
-        $path = Storage::disk('s3')->putFileAs($folder, $file, $filename);
+        $baseUrl    = $this->supabaseBaseUrl();
+        $bucket     = $this->supabaseBucket();
+        $apiKey     = $this->supabaseKey();
+        $filename   = $file->hashName();
+        $objectPath = trim($folder, '/') . '/' . $filename;
+        $mimeType   = $file->getMimeType() ?: 'application/octet-stream';
+        $contents   = file_get_contents($file->getRealPath());
 
-        if (! $path) {
-            throw new \RuntimeException('Gagal mengunggah file ke Supabase Storage. Periksa kredensial S3 dan bucket policy.');
+        if ($contents === false) {
+            throw new \RuntimeException('Gagal membaca file yang diunggah.');
         }
 
-        return $this->supabasePublicUrl($path);
+        $uploadUrl = $baseUrl . '/storage/v1/object/' . $bucket . '/' . $objectPath;
+
+        $response = Http::withHeaders([
+            'Authorization' => 'Bearer ' . $apiKey,
+            'apikey'        => $apiKey,
+            'Content-Type'  => $mimeType,
+            'x-upsert'      => 'true',
+        ])->withBody($contents, $mimeType)->post($uploadUrl);
+
+        if (! $response->successful()) {
+            throw new \RuntimeException(
+                'Gagal mengunggah ke Supabase Storage (' . $response->status() . '): ' . $response->body()
+            );
+        }
+
+        return $baseUrl . '/storage/v1/object/public/' . $bucket . '/' . $objectPath;
     }
 
     private function deleteFromS3(?string $fileOrUrl): void
@@ -55,29 +99,35 @@ class CandidateController extends Controller
             return;
         }
 
-        if (Str::startsWith($fileOrUrl, ['http://', 'https://'])) {
-            $bucket = (string) config('filesystems.disks.s3.bucket', env('AWS_BUCKET', 'test'));
-            $marker = '/storage/v1/object/public/' . $bucket . '/';
-
-            if (Str::contains($fileOrUrl, $marker)) {
-                $path = ltrim(Str::after($fileOrUrl, $marker), '/');
-                if ($path !== '') {
-                    Storage::disk('s3')->delete($path);
-                }
-                return;
-            }
-
-            $baseUrl = rtrim((string) env('AWS_ENDPOINT'), '/');
-            if ($baseUrl !== '' && Str::startsWith($fileOrUrl, $baseUrl . '/')) {
-                $path = ltrim(Str::after($fileOrUrl, $baseUrl . '/'), '/');
-                if ($path !== '') {
-                    Storage::disk('s3')->delete($path);
-                }
-            }
+        try {
+            $baseUrl = $this->supabaseBaseUrl();
+            $bucket  = $this->supabaseBucket();
+            $apiKey  = $this->supabaseKey();
+        } catch (\Throwable) {
             return;
         }
 
-        Storage::disk('s3')->delete(ltrim($fileOrUrl, '/'));
+        $objectPath = null;
+
+        if (Str::startsWith($fileOrUrl, ['http://', 'https://'])) {
+            $publicPrefix = $baseUrl . '/storage/v1/object/public/' . $bucket . '/';
+            if (Str::startsWith($fileOrUrl, $publicPrefix)) {
+                $objectPath = ltrim(Str::after($fileOrUrl, $publicPrefix), '/');
+            }
+        } else {
+            $objectPath = ltrim($fileOrUrl, '/');
+        }
+
+        if (! $objectPath) {
+            return;
+        }
+
+        $deleteUrl = $baseUrl . '/storage/v1/object/' . $bucket . '/' . $objectPath;
+
+        Http::withHeaders([
+            'Authorization' => 'Bearer ' . $apiKey,
+            'apikey'        => $apiKey,
+        ])->delete($deleteUrl);
     }
 
     public function index(Request $request)
