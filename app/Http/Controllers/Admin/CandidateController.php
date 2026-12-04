@@ -28,21 +28,46 @@ class CandidateController extends Controller
         ];
     }
 
+    private function supabasePublicUrl(string $path): string
+    {
+        $bucket = (string) config('filesystems.disks.s3.bucket', env('AWS_BUCKET', 'test'));
+        $endpoint = rtrim((string) env('AWS_ENDPOINT'), '/');
+        $baseUrl = preg_replace('#/storage/v1/s3$#', '', $endpoint);
+
+        return $baseUrl . '/storage/v1/object/public/' . $bucket . '/' . ltrim($path, '/');
+    }
+
     private function uploadToS3($file, string $folder): string
     {
-        $path = $file->store($folder, 's3');
+        $filename = $file->hashName();
+        $path = Storage::disk('s3')->putFileAs($folder, $file, $filename);
 
-        return Storage::disk('s3')->url($path);
+        if (! $path) {
+            throw new \RuntimeException('Gagal mengunggah file ke Supabase Storage. Periksa kredensial S3 dan bucket policy.');
+        }
+
+        return $this->supabasePublicUrl($path);
     }
 
     private function deleteFromS3(?string $fileOrUrl): void
     {
-        if (!$fileOrUrl) {
+        if (! $fileOrUrl) {
             return;
         }
 
         if (Str::startsWith($fileOrUrl, ['http://', 'https://'])) {
-            $baseUrl = rtrim((string) Storage::disk('s3')->url(''), '/');
+            $bucket = (string) config('filesystems.disks.s3.bucket', env('AWS_BUCKET', 'test'));
+            $marker = '/storage/v1/object/public/' . $bucket . '/';
+
+            if (Str::contains($fileOrUrl, $marker)) {
+                $path = ltrim(Str::after($fileOrUrl, $marker), '/');
+                if ($path !== '') {
+                    Storage::disk('s3')->delete($path);
+                }
+                return;
+            }
+
+            $baseUrl = rtrim((string) env('AWS_ENDPOINT'), '/');
             if ($baseUrl !== '' && Str::startsWith($fileOrUrl, $baseUrl . '/')) {
                 $path = ltrim(Str::after($fileOrUrl, $baseUrl . '/'), '/');
                 if ($path !== '') {
