@@ -41,6 +41,18 @@ class CandidateController extends Controller
         return $url;
     }
 
+    private function supabaseProjectRef(): string
+    {
+        $baseUrl = $this->supabaseBaseUrl();
+        $host = (string) parse_url($baseUrl, PHP_URL_HOST);
+
+        if ($host !== '' && preg_match('/^([a-z0-9-]+)\.supabase\.co$/i', $host, $matches)) {
+            return $matches[1];
+        }
+
+        return 'ajctwohkscsopgyyzdmw';
+    }
+
     private function supabaseBucket(): string
     {
         return trim((string) (env('SUPABASE_BUCKET') ?: env('AWS_BUCKET') ?: 'test'));
@@ -66,6 +78,7 @@ class CandidateController extends Controller
         $baseUrl    = $this->supabaseBaseUrl();
         $bucket     = $this->supabaseBucket();
         $apiKey     = $this->supabaseKey();
+        $projectRef = $this->supabaseProjectRef();
         $filename   = $file->hashName();
         $objectPath = trim($folder, '/') . '/' . $filename;
         $mimeType   = $file->getMimeType() ?: 'application/octet-stream';
@@ -80,6 +93,7 @@ class CandidateController extends Controller
         $response = Http::withHeaders([
             'Authorization' => 'Bearer ' . $apiKey,
             'apikey'        => $apiKey,
+            'x-project-ref' => $projectRef,
             'Content-Type'  => $mimeType,
             'x-upsert'      => 'true',
         ])->withBody($contents, $mimeType)->post($uploadUrl);
@@ -100,9 +114,10 @@ class CandidateController extends Controller
         }
 
         try {
-            $baseUrl = $this->supabaseBaseUrl();
-            $bucket  = $this->supabaseBucket();
-            $apiKey  = $this->supabaseKey();
+            $baseUrl    = $this->supabaseBaseUrl();
+            $bucket     = $this->supabaseBucket();
+            $apiKey     = $this->supabaseKey();
+            $projectRef = $this->supabaseProjectRef();
         } catch (\Throwable) {
             return;
         }
@@ -127,6 +142,7 @@ class CandidateController extends Controller
         Http::withHeaders([
             'Authorization' => 'Bearer ' . $apiKey,
             'apikey'        => $apiKey,
+            'x-project-ref' => $projectRef,
         ])->delete($deleteUrl);
     }
 
