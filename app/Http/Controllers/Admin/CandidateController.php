@@ -30,7 +30,7 @@ class CandidateController extends Controller
 
     private function supabaseBaseUrl(): string
     {
-        $url = trim((string) (env('SUPABASE_URL') ?: env('AWS_ENDPOINT')));
+        $url = trim((string) (env('SUPABASE_URL') ?: env('AWS_ENDPOINT') ?: 'https://ajctwohkscsopgyyzdmw.supabase.co'));
         $url = preg_replace('#/storage/v1/s3/?$#', '', rtrim($url, '/'));
         $url = preg_replace('#/storage/v1/?$#', '', rtrim((string) $url, '/'));
 
@@ -276,7 +276,8 @@ class CandidateController extends Controller
     {
         $candidates = RecruitedCandidate::orderBy('tanggal_direkrut', 'desc')->get();
 
-        $pdf = Pdf::loadView('admin.candidates-pdf', compact('candidates'))
+        $pdf = Pdf::setOptions(['isRemoteEnabled' => true])
+            ->loadView('admin.candidates-pdf', compact('candidates'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->stream('kandidat-direkrut-' . now()->format('Y-m-d') . '.pdf');

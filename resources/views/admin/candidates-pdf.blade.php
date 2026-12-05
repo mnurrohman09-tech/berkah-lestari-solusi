@@ -32,11 +32,21 @@
         </thead>
         <tbody>
             @forelse ($candidates as $i => $row)
+                @php
+                    $fotoSrc = null;
+                    if (!empty($row->foto)) {
+                        if (\Illuminate\Support\Str::startsWith($row->foto, ['http://', 'https://'])) {
+                            $fotoSrc = $row->foto;
+                        } elseif (file_exists(public_path('storage/' . ltrim($row->foto, '/')))) {
+                            $fotoSrc = public_path('storage/' . ltrim($row->foto, '/'));
+                        }
+                    }
+                @endphp
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>
-                        @if ($row->foto && file_exists(public_path('storage/' . $row->foto)))
-                            <img src="{{ public_path('storage/' . $row->foto) }}" class="foto">
+                        @if ($fotoSrc)
+                            <img src="{{ $fotoSrc }}" class="foto" alt="{{ $row->nama_lengkap }}">
                         @else
                             -
                         @endif
