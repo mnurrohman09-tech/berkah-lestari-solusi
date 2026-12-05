@@ -51,27 +51,28 @@
 
         <!-- Menu Navigasi Pindah Halaman -->
         <div class="d-flex flex-wrap gap-2 mb-4">
-    <a href="{{ route('admin.dashboard') }}"
-       class="btn btn-sm {{ request()->routeIs('admin.dashboard') ? 'btn-primary' : 'btn-outline-primary' }}">
-        <i class="bi bi-speedometer2 me-1"></i>Dashboard
-    </a>
-    <a href="{{ route('admin.candidates.index') }}"
-       class="btn btn-sm {{ request()->routeIs('admin.candidates.*') ? 'btn-primary' : 'btn-outline-primary' }}">
-        <i class="bi bi-people me-1"></i>Kandidat &amp; Galeri
-    </a>
-    <a href="{{ route('admin.articles.index') }}"
-       class="btn btn-sm {{ request()->routeIs('admin.articles.*') ? 'btn-primary' : 'btn-outline-primary' }}">
-        <i class="bi bi-newspaper me-1"></i>Artikel / Berita
-    </a>
-    <a href="{{ route('admin.services.index') }}"
-       class="btn btn-sm {{ request()->routeIs('admin.services.*') ? 'btn-primary' : 'btn-outline-primary' }}">
-        <i class="bi bi-briefcase me-1"></i>Produk / Layanan
-    </a>
-    <a href="{{ route('admin.profile.index') }}"
-       class="btn btn-sm {{ request()->routeIs('admin.profile.*') ? 'btn-primary' : 'btn-outline-primary' }}">
-        <i class="bi bi-building me-1"></i>Profil Perusahaan
-    </a>
-</div>
+            <a href="{{ route('admin.dashboard') }}"
+               class="btn btn-sm {{ request()->routeIs('admin.dashboard') ? 'btn-primary' : 'btn-outline-primary' }}">
+                <i class="bi bi-speedometer2 me-1"></i>Dashboard
+            </a>
+            <a href="{{ route('admin.candidates.index') }}"
+               class="btn btn-sm {{ request()->routeIs('admin.candidates.*') ? 'btn-primary' : 'btn-outline-primary' }}">
+                <i class="bi bi-people me-1"></i>Kandidat &amp; Galeri
+            </a>
+            <a href="{{ route('admin.articles.index') }}"
+               class="btn btn-sm {{ request()->routeIs('admin.articles.*') ? 'btn-primary' : 'btn-outline-primary' }}">
+                <i class="bi bi-newspaper me-1"></i>Artikel / Berita
+            </a>
+            <a href="{{ route('admin.services.index') }}"
+               class="btn btn-sm {{ request()->routeIs('admin.services.*') ? 'btn-primary' : 'btn-outline-primary' }}">
+                <i class="bi bi-briefcase me-1"></i>Produk / Layanan
+            </a>
+            <a href="{{ route('admin.profile.index') }}"
+               class="btn btn-sm {{ request()->routeIs('admin.profile.*') ? 'btn-primary' : 'btn-outline-primary' }}">
+                <i class="bi bi-building me-1"></i>Profil Perusahaan
+            </a>
+        </div>
+
         <!-- Header -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <div>
@@ -98,11 +99,19 @@
                     </thead>
                     <tbody>
                         @forelse ($articles as $i => $article)
+                            @php
+                                $gambarSrc = null;
+                                if (!empty($article->gambar)) {
+                                    $gambarSrc = \Illuminate\Support\Str::startsWith($article->gambar, ['http://', 'https://'])
+                                        ? $article->gambar
+                                        : asset('storage/' . ltrim($article->gambar, '/'));
+                                }
+                            @endphp
                             <tr>
                                 <td>{{ $i + 1 }}</td>
                                 <td>
-                                    @if ($article->gambar)
-                                        <img src="{{ asset('storage/' . $article->gambar) }}" alt="{{ $article->judul }}" class="media-thumb">
+                                    @if ($gambarSrc)
+                                        <img src="{{ $gambarSrc }}" alt="{{ $article->judul }}" class="media-thumb">
                                     @else
                                         <span class="badge text-bg-secondary">No Gambar</span>
                                     @endif

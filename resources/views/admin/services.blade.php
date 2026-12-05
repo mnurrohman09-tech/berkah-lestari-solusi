@@ -50,28 +50,28 @@
         @endif
 
         <!-- Menu Navigasi Pindah Halaman -->
-<div class="d-flex flex-wrap gap-2 mb-4">
-    <a href="{{ route('admin.dashboard') }}"
-       class="btn btn-sm {{ request()->routeIs('admin.dashboard') ? 'btn-primary' : 'btn-outline-primary' }}">
-        <i class="bi bi-speedometer2 me-1"></i>Dashboard
-    </a>
-    <a href="{{ route('admin.candidates.index') }}"
-       class="btn btn-sm {{ request()->routeIs('admin.candidates.*') ? 'btn-primary' : 'btn-outline-primary' }}">
-        <i class="bi bi-people me-1"></i>Kandidat &amp; Galeri
-    </a>
-    <a href="{{ route('admin.articles.index') }}"
-       class="btn btn-sm {{ request()->routeIs('admin.articles.*') ? 'btn-primary' : 'btn-outline-primary' }}">
-        <i class="bi bi-newspaper me-1"></i>Artikel / Berita
-    </a>
-    <a href="{{ route('admin.services.index') }}"
-       class="btn btn-sm {{ request()->routeIs('admin.services.*') ? 'btn-primary' : 'btn-outline-primary' }}">
-        <i class="bi bi-briefcase me-1"></i>Produk / Layanan
-    </a>
-    <a href="{{ route('admin.profile.index') }}"
-       class="btn btn-sm {{ request()->routeIs('admin.profile.*') ? 'btn-primary' : 'btn-outline-primary' }}">
-        <i class="bi bi-building me-1"></i>Profil Perusahaan
-    </a>
-</div>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <a href="{{ route('admin.dashboard') }}"
+               class="btn btn-sm {{ request()->routeIs('admin.dashboard') ? 'btn-primary' : 'btn-outline-primary' }}">
+                <i class="bi bi-speedometer2 me-1"></i>Dashboard
+            </a>
+            <a href="{{ route('admin.candidates.index') }}"
+               class="btn btn-sm {{ request()->routeIs('admin.candidates.*') ? 'btn-primary' : 'btn-outline-primary' }}">
+                <i class="bi bi-people me-1"></i>Kandidat &amp; Galeri
+            </a>
+            <a href="{{ route('admin.articles.index') }}"
+               class="btn btn-sm {{ request()->routeIs('admin.articles.*') ? 'btn-primary' : 'btn-outline-primary' }}">
+                <i class="bi bi-newspaper me-1"></i>Artikel / Berita
+            </a>
+            <a href="{{ route('admin.services.index') }}"
+               class="btn btn-sm {{ request()->routeIs('admin.services.*') ? 'btn-primary' : 'btn-outline-primary' }}">
+                <i class="bi bi-briefcase me-1"></i>Produk / Layanan
+            </a>
+            <a href="{{ route('admin.profile.index') }}"
+               class="btn btn-sm {{ request()->routeIs('admin.profile.*') ? 'btn-primary' : 'btn-outline-primary' }}">
+                <i class="bi bi-building me-1"></i>Profil Perusahaan
+            </a>
+        </div>
 
         <!-- Header -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -99,11 +99,19 @@
                     </thead>
                     <tbody>
                         @forelse ($services as $i => $service)
+                            @php
+                                $gambarSrc = null;
+                                if (!empty($service->gambar)) {
+                                    $gambarSrc = \Illuminate\Support\Str::startsWith($service->gambar, ['http://', 'https://'])
+                                        ? $service->gambar
+                                        : asset('storage/' . ltrim($service->gambar, '/'));
+                                }
+                            @endphp
                             <tr>
                                 <td>{{ $i + 1 }}</td>
                                 <td>
-                                    @if ($service->gambar)
-                                        <img src="{{ asset('storage/' . $service->gambar) }}" alt="{{ $service->nama_layanan }}" class="media-thumb">
+                                    @if ($gambarSrc)
+                                        <img src="{{ $gambarSrc }}" alt="{{ $service->nama_layanan }}" class="media-thumb">
                                     @else
                                         <span class="badge text-bg-secondary">No Gambar</span>
                                     @endif

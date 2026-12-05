@@ -371,11 +371,19 @@
 
         <div class="row g-4">
             @forelse ($services ?? [] as $service)
+                @php
+                    $serviceGambarUrl = null;
+                    if (!empty($service->gambar)) {
+                        $serviceGambarUrl = \Illuminate\Support\Str::startsWith($service->gambar, ['http://', 'https://'])
+                            ? $service->gambar
+                            : asset('storage/' . ltrim($service->gambar, '/'));
+                    }
+                @endphp
                 <div class="col-md-6 col-lg-4">
                     <div class="service-card d-flex flex-column h-100">
-                        @if (!empty($service->gambar))
+                        @if ($serviceGambarUrl)
                             <div class="service-img-wrap">
-                                <img src="{{ asset('storage/' . $service->gambar) }}"
+                                <img src="{{ $serviceGambarUrl }}"
                                      alt="{{ $service->nama_layanan }}">
                             </div>
                         @else
@@ -401,7 +409,7 @@
                                 data-nama="{{ $service->nama_layanan }}"
                                 data-status="{{ $service->status ?? 'Aktif' }}"
                                 data-deskripsi="{{ $service->deskripsi }}"
-                                data-gambar="{{ !empty($service->gambar) ? asset('storage/' . $service->gambar) : '' }}">
+                                data-gambar="{{ $serviceGambarUrl ?? '' }}">
                             Lihat Detail
                             <i class="bi bi-arrow-right ms-2"></i>
                         </button>

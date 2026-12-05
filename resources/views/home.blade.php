@@ -933,11 +933,17 @@
                         ? \Illuminate\Support\Carbon::parse($article->tanggal_terbit)->format('d/m/Y')
                         : '';
                     $fullContent = $article->konten ?: ($article->ringkasan ?? '');
+                    $articleGambarUrl = null;
+                    if (!empty($article->gambar)) {
+                        $articleGambarUrl = \Illuminate\Support\Str::startsWith($article->gambar, ['http://', 'https://'])
+                            ? $article->gambar
+                            : asset('storage/' . ltrim($article->gambar, '/'));
+                    }
                 @endphp
                 <div class="col-md-4">
                     <div class="media-card">
-                        @if ($article->gambar)
-                            <img src="{{ asset('storage/' . $article->gambar) }}"
+                        @if ($articleGambarUrl)
+                            <img src="{{ $articleGambarUrl }}"
                                  alt="{{ $article->judul }}">
                         @endif
                         <div class="p-4 d-flex flex-column flex-grow-1">
@@ -957,7 +963,7 @@
                                     data-judul="{{ $article->judul }}"
                                     data-tanggal="{{ $formattedDate }}"
                                     data-konten="{{ strip_tags($fullContent) }}"
-                                    data-gambar="{{ $article->gambar ? asset('storage/' . $article->gambar) : '' }}">
+                                    data-gambar="{{ $articleGambarUrl ?? '' }}">
                                 Baca Selengkapnya
                                 <i class="bi bi-arrow-right ms-1"></i>
                             </button>
