@@ -15,7 +15,7 @@
 </head>
 <body>
     <h2>Laporan Kandidat Karyawan Direkrut</h2>
-    <p>PT. Berkah Lestari Solusi • Dicetak: {{ now()->format('d/m/Y H:i') }}</p>
+    <p>CV. Berkah Lestari Solusi • Dicetak: {{ now()->format('d/m/Y H:i') }}</p>
 
     <table>
         <thead>
